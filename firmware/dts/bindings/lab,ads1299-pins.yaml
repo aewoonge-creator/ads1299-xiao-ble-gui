@@ -1,0 +1,8 @@
+description: ADS1299 control pins owned exclusively by the application
+compatible: "lab,ads1299-pins"
+child-binding:
+  description: Control or status GPIO
+  properties:
+    gpios:
+      type: phandle-array
+      required: true
