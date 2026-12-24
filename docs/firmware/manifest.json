@@ -1,0 +1,137 @@
+{
+  "board": "xiao_eeg/nrf54l15/cpuapp",
+  "sdk": "v2.9.3",
+  "version": "VERSION_MAJOR = 1\r\nVERSION_MINOR = 1\r\nPATCHLEVEL = 0\r\nVERSION_TWEAK = 0\r\nEXTRAVERSION =\r\n",
+  "build_utc": "2026-12-24T01:33:42.3674101Z",
+  "initial": "xiao-initial.hex",
+  "dfu": "xiao-update.bin",
+  "dfu_sha256": "16877BFE1062235AF5AFAB52571342D26F1382933EF2B64A6A5AECD33B1C79D7",
+  "initial_sha256": "70939D544867A1AD02B2A1B8442BF2D7231A55917B4AEEDD2F85F9FEBFE7A151",
+  "sources": [
+    {
+      "path": "app.overlay",
+      "sha256": "ACB14CF3F72B3EBC760886BB82DB58FA74248A514D1FB0CA2FE686C8FF776F93"
+    },
+    {
+      "path": "CMakeLists.txt",
+      "sha256": "A210DFD2BA4B9D5C37453F9287EB951382AE6085822B08065942E184872A02E9"
+    },
+    {
+      "path": "pm_static.yml",
+      "sha256": "5275494C0161094DBF6CBD7E02438FECF248F335F83FF277B62210190530A873"
+    },
+    {
+      "path": "prj.conf",
+      "sha256": "376BFBEC35266E3934A0F7403AFD11CD62F32F4F4249F2B09979AB6863D27139"
+    },
+    {
+      "path": "sysbuild.conf",
+      "sha256": "1F2C1319F6135A58DBFEB387CCC8342FF6DDA982407ECD1A1F8E4691B6FC0C84"
+    },
+    {
+      "path": "VERSION",
+      "sha256": "16546C7F86416F61A555AE5A3E7F9918ADEF60AF5A7515E6916280197B80C2AB"
+    },
+    {
+      "path": "boards/ear_eeg/xiao_eeg/board.cmake",
+      "sha256": "D559CDFC088149CCBA98EAD6E6F8A7288D58C9006EB759582963E0E22EDEC959"
+    },
+    {
+      "path": "boards/ear_eeg/xiao_eeg/board.yml",
+      "sha256": "7CC72A2D984C282FBE9974B228D38F14446F53784ADC95832D170C58F0CB699F"
+    },
+    {
+      "path": "boards/ear_eeg/xiao_eeg/Kconfig.defconfig",
+      "sha256": "2012368B3E3B09B46C6BD03963894C884FAED8AD159D6A9A5E2C79D37D64A181"
+    },
+    {
+      "path": "boards/ear_eeg/xiao_eeg/Kconfig.xiao_eeg",
+      "sha256": "2014C96CDC8EB33046FDA3F6AC089EBCCF025126C9F9C95225FC717DEC4B846B"
+    },
+    {
+      "path": "boards/ear_eeg/xiao_eeg/xiao_eeg_nrf54l15_cpuapp_defconfig",
+      "sha256": "14816740E0E8EFD1C31EFDABB10F09FCB009287E02AFDB9D732FB662E526531B"
+    },
+    {
+      "path": "boards/ear_eeg/xiao_eeg/xiao_eeg_nrf54l15_cpuapp.dts",
+      "sha256": "44E2346FEA59964C79B7CE998386128EAE3B809CA6FE9381E3964D443A6E5180"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/board.cmake",
+      "sha256": "9FFB0AFCAF7791E599B64FC5B70373A7C39CBAD8EDADCB5FCBAD4F048426D4F6"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/board.yml",
+      "sha256": "4DA85349A3F33F88D434C92CEA010CAEE8919EC4874CEBEE4EB4683AF653757F"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/Kconfig.defconfig",
+      "sha256": "E5CDFA1489115812AD13C7FDE8FFC6B003667D48C0294FFAA749DF62EDC48664"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/Kconfig.xiao_nrf54l15",
+      "sha256": "B1815817A2735A813E814B5CFA207A1B5A0320A72476EE4EDE609E71A5D2276D"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/pre_dt_board.cmake",
+      "sha256": "DE3A008A5F1EB21AD9E9E9B557567C08DF047F76522E8D0491771610A0ADB263"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/seeed_xiao_connector.dtsi",
+      "sha256": "477964E6DFD43780D0F179941A0BFF98BAE5491D7F24699647052FF00A58C0EE"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/xiao_nrf54l15_common.dtsi",
+      "sha256": "B91691B9AEA450F4EA10466B2122438388F637459B995D00E97995FDF7DF4CA9"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/xiao_nrf54l15_nrf54l15_cpuapp_defconfig",
+      "sha256": "11D9E64EA59A2669DF067CE55ECA5B0BC5C4F11CD43ED8467C53883C8B48D61B"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/xiao_nrf54l15_nrf54l15_cpuapp.dts",
+      "sha256": "47703D8CF458E9A6AA5B4A7B709F3A466363B2FB11912E373FFBE995BE23BBD4"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/xiao_nrf54l15_nrf54l15_cpuapp.yaml",
+      "sha256": "9FE55F964B200B43C17CF5D9C1D4656556BC1BFEEE746288A7EF505913EAFCB7"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/xiao_nrf54l15_nrf54l15_cpuflpr_defconfig",
+      "sha256": "8399E8CBB6D34366C0A2439462FBCF68A4B1B72121C510944A4BBA4F1DE294D4"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/xiao_nrf54l15_nrf54l15_cpuflpr.dts",
+      "sha256": "72C93C67344C46C9F9563C44547AC9FB18AB649FDD7B447DDB2C7CD838C58C9A"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/xiao_nrf54l15_nrf54l15_cpuflpr.yaml",
+      "sha256": "48C9D217B2BCC8BBFF73317E769D82BF07A9CD66C49F640C5DC2B2DDCF2D29AA"
+    },
+    {
+      "path": "boards/seeed/xiao_nrf54l15/xiao_nrf54l15-pinctrl.dtsi",
+      "sha256": "8833ACF5284A3D0F9F05D7D5F5D82C35BF9848CC64610F27FA91449FAD235798"
+    },
+    {
+      "path": "dts/bindings/lab,ads1299-pins.yaml",
+      "sha256": "FC690011A678968DFA3A35A45A1EC702BCB1322C36B260A87E95E44B6BACB07E"
+    },
+    {
+      "path": "src/main.c",
+      "sha256": "FE685FC44FDEB6448B77E9C781FC91F4DCD8C016CE75D5DBDBD02FDA9E9B25B7"
+    },
+    {
+      "path": "src/wired.c",
+      "sha256": "4D7BD242037BCB0BB358E18BC13223DB38248740583EBE5736CFD1391B648704"
+    },
+    {
+      "path": "src/wired.h",
+      "sha256": "E9E71E554810E36374B62CA0BA798F7C47BB0829387D46EAFE64BF2DC0A8EE02"
+    },
+    {
+      "path": "sysbuild/mcuboot.conf",
+      "sha256": "531A8212C6E03F6D81481DA0BD4A3AB1DBC2598C0789AF15AFAE572471D4B230"
+    }
+  ],
+  "validation": "Compiled only; hardware acquisition and DFU not yet verified."
+}

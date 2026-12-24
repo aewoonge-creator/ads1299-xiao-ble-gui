@@ -1,0 +1,65 @@
+/dts-v1/;
+#include <nordic/nrf54l15_cpuapp.dtsi>
+#include <zephyr/dt-bindings/gpio/gpio.h>
+#include <zephyr/dt-bindings/pinctrl/nrf-pinctrl.h>
+#include <zephyr/dt-bindings/regulator/nrf5x.h>
+/ {
+    model = "XIAO nRF54L15 ADS1299 U1 interconnect";
+    compatible = "seeed,xiao-eeg";
+    chosen {
+        zephyr,sram = &cpuapp_sram;
+        zephyr,flash = &cpuapp_rram;
+        zephyr,flash-controller = &rram_controller;
+        zephyr,code-partition = &slot0_partition;
+    };
+
+};
+&cpuapp_sram { status = "okay"; };
+&gpio0 { status = "okay"; };
+&gpio1 { status = "okay"; };
+&gpio2 { status = "okay"; };
+&gpiote20 { status = "okay"; };
+&gpiote30 { status = "okay"; };
+&clock { status = "okay"; };
+&radio { status = "okay"; };
+&grtc {
+    owned-channels = <0 1 2 3 4 5 6 7 8 9 10 11>;
+    child-owned-channels = <3 4 7 8 9 10 11>;
+    status = "okay";
+};
+&hfxo { load-capacitors = "internal"; load-capacitance-femtofarad = <16000>; };
+&regulators { status = "okay"; };
+&vregmain { regulator-initial-mode = <NRF5X_REG_MODE_DCDC>; };
+&pinctrl {
+    eeg_spi: eeg_spi { group1 { psels = <NRF_PSEL(SPIM_SCK, 2, 1)>, <NRF_PSEL(SPIM_MOSI, 2, 2)>, <NRF_PSEL(SPIM_MISO, 2, 4)>; }; };
+    eeg_spi_sleep: eeg_spi_sleep { group1 { psels = <NRF_PSEL(SPIM_SCK, 2, 1)>, <NRF_PSEL(SPIM_MOSI, 2, 2)>, <NRF_PSEL(SPIM_MISO, 2, 4)>; low-power-enable; }; };
+    usb_uart: usb_uart {
+        group1 { psels = <NRF_PSEL(UART_TX, 1, 9)>; };
+        group2 { psels = <NRF_PSEL(UART_RX, 1, 8)>; bias-pull-up; };
+    };
+    usb_uart_sleep: usb_uart_sleep { group1 { psels = <NRF_PSEL(UART_TX, 1, 9)>, <NRF_PSEL(UART_RX, 1, 8)>; low-power-enable; }; };
+};
+&uart20 {
+    status = "okay";
+    current-speed = <1000000>;
+    pinctrl-0 = <&usb_uart>;
+    pinctrl-1 = <&usb_uart_sleep>;
+    pinctrl-names = "default", "sleep";
+};
+&spi00 {
+    status = "okay";
+    pinctrl-0 = <&eeg_spi>;
+    pinctrl-1 = <&eeg_spi_sleep>;
+    pinctrl-names = "default", "sleep";
+};
+&cpuapp_rram {
+    partitions {
+        compatible = "fixed-partitions";
+        #address-cells = <1>;
+        #size-cells = <1>;
+        boot_partition: partition@0 { label = "mcuboot"; reg = <0 0x10000>; };
+        slot0_partition: partition@10000 { label = "image-0"; reg = <0x10000 0xa0000>; };
+        slot1_partition: partition@b0000 { label = "image-1"; reg = <0xb0000 0xa0000>; };
+        storage_partition: partition@150000 { label = "storage"; reg = <0x150000 0x15000>; };
+    };
+};

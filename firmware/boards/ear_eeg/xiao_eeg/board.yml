@@ -1,0 +1,6 @@
+board:
+  name: xiao_eeg
+  full_name: XIAO nRF54L15 ADS1299 interconnect
+  vendor: seeed
+  socs:
+    - name: nrf54l15

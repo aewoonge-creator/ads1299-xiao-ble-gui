@@ -20,12 +20,14 @@
     }; };
 };
 &spi00 {
+    /delete-property/ cs-gpios;
+    /delete-node/ ads1299@0;
     status = "okay";
     pinctrl-0 = <&ads_spi_default>;
     pinctrl-1 = <&ads_spi_sleep>;
     pinctrl-names = "default", "sleep";
 };
-&uart20 { status = "disabled"; };
+&uart20 { status = "okay"; current-speed = <1000000>; };
 &uart21 { status = "disabled"; };
 &i2c22 { status = "disabled"; };
 &i2c30 { status = "disabled"; };

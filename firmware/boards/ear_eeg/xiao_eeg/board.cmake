@@ -1,0 +1,5 @@
+set(USER_CACHE_DIR "${PROJECT_BINARY_DIR}/.cache" CACHE PATH "Build-local cache" FORCE)
+set(ZEPHYR_TOOLCHAIN_CAPABILITY_CACHE_DIR "${PROJECT_BINARY_DIR}/.cache/ToolchainCapabilityDatabase" CACHE PATH "Build-local compiler checks" FORCE)
+board_runner_args(jlink "--device=nRF54L15_M33" "--speed=4000")
+include(${ZEPHYR_BASE}/boards/common/nrfutil.board.cmake)
+include(${ZEPHYR_BASE}/boards/common/jlink.board.cmake)

@@ -1,1 +1,4 @@
-*.hex -text
+*.hex -text -diff
+*.bin -text -diff
+# Preserve firmware bytes so the source manifest verifies on other computers.
+firmware/** -text whitespace=cr-at-eol

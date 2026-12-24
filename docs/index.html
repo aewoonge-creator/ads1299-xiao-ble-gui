@@ -1,15 +1,22 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="app-version" content="2026-12-21-xiao-ti-v1"><title>ADS1299EEG-FE · BLE Evaluation</title><link rel="stylesheet" href="style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="app-version" content="2026-12-24-xiao-ti-v2"><title>ADS1299EEG-FE · USB / BLE Evaluation</title><link rel="stylesheet" href="style.css"></head>
 <body>
 <main>
- <header><span>ADS1299EEG-FE</span><small>XIAO nRF54L15 · BLE Evaluation</small></header>
- <section class="connection"><button id="connect">Connect BLE</button><button id="disconnect" disabled>Disconnect</button><span id="device">No device</span><output id="status" aria-live="polite">Disconnected — no acquired data</output></section>
- <section class="acquisition"><label>Data Rate<output id="rate">— SPS</output></label><label>Progress<progress id="progress" max="100" value="0"></progress></label><label>Samples/CH<input id="count" type="number" value="1000" min="32" max="262144"></label><button id="acquire" disabled>ACQUIRE</button><button id="continuous" disabled>CONTINUOUS</button><button id="stop" disabled>STOP</button><label class="check"><input id="input-ref" type="checkbox" checked>Analysis Data input referred</label><button id="lead">Show/Poll Lead Off Status</button></section>
+ <header><span>ADS1299EEG-FE</span><small>XIAO nRF54L15 · USB / BLE Evaluation</small></header>
+ <section class="connection"><button id="connect">Connect BLE</button><button id="connect-usb">Connect USB</button><button id="disconnect" disabled>Disconnect</button><span id="device">No device</span><output id="status" aria-live="polite">Disconnected — no acquired data</output></section>
+ <details class="dfu-panel"><summary>Firmware / USB·BLE DFU — v1.1.0</summary>
+ <p>최초 설치: <a href="firmware/xiao-initial.hex" download>MCUboot + 앱 HEX</a> · 이후 업데이트: <a href="firmware/xiao-update.bin" download>서명된 BIN</a> · <a href="SETUP.md">설치 안내</a></p>
+ <p>수집을 정지하고 XIAO USER 버튼을 누른 채 ‘DFU 허용’을 클릭하세요. 허용 시간은 5분입니다. 시험 부팅 후 수집 동작을 확인하고 다시 DFU를 허용하여 확정하세요. 미확정 상태에서 재부팅하면 이전 버전으로 돌아갑니다.</p>
+ <input id="dfu-file" type="file" accept=".bin" aria-label="Signed firmware BIN">
+ <button id="dfu-arm">DFU 허용</button><button id="dfu-upload">업로드 / 시험 부팅</button><button id="dfu-list">이미지 확인</button><button id="dfu-confirm">현재 펌웨어 확정</button><button id="dfu-exit">DFU 종료</button>
+ <progress id="dfu-progress" max="100" value="0"></progress><output id="dfu-status" role="status">Connect USB or BLE</output>
+ </details>
+ <section class="acquisition"><label>Data Rate<output id="rate">— SPS</output></label><label>Progress<progress id="progress" max="100" value="0"></progress></label><label>Samples/CH<input id="count" type="number" value="1000" min="1" max="262144"></label><button id="acquire" disabled>ACQUIRE</button><button id="continuous" disabled>CONTINUOUS</button><button id="stop" disabled>STOP</button><label class="check"><input id="input-ref" type="checkbox" checked>Analysis Data input referred</label><button id="lead">Show/Poll Lead Off Status</button></section>
  <div class="workspace"><nav id="main-tabs" class="tabs vertical" aria-label="Main panels"></nav><section id="content"></section></div>
- <footer id="notice">ADC settings are not confirmed until a BLE register read succeeds. Chrome / Edge · HTTPS.</footer>
+ <footer id="notice">ADC settings are not confirmed until a USB/BLE register read succeeds. Chrome / Edge · HTTPS.</footer>
 </main>
 <dialog id="analysis-dialog"><h2></h2><div class="table-wrap"></div><button class="close-dialog">Close</button></dialog>
 <dialog id="lead-dialog"><h2>Lead-Off Status Registers</h2><div id="lead-grid"></div><button id="poll-lead">Refresh (idle)</button><button class="close-dialog">Close</button></dialog>
-<script src="core.js"></script><script src="vendor/jszip.min.js"></script><script src="app.js"></script>
+<script src="dfu.js"></script><script src="core.js"></script><script src="vendor/jszip.min.js"></script><script src="app.js"></script>
 </body></html>

@@ -1,3 +1,6 @@
 build/
 node_modules/
 *.png
+
+.local-keys/
+*.log
