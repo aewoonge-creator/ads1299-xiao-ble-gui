@@ -1,9 +1,9 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="app-version" content="v1.1.1-scope"><title>ADS1299EEG-FE · USB / BLE Evaluation</title><link rel="stylesheet" href="style.css"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="app-version" content="v1.1.1-scope"><title>ADS1299EEG-FE · USB / BLE Evaluation</title><link rel="stylesheet" href="style.css?v=scope-3c7ce21"></head>
 <body>
 <main>
- <header><span>ADS1299EEG-FE</span><small>XIAO nRF54L15 · USB / BLE Evaluation</small></header>
+ <header><span>ADS1299EEG-FE</span><small>XIAO nRF54L15 · USB / BLE Evaluation &middot; Live Scope 1.1.1</small></header>
  <section class="connection"><button id="connect">Connect BLE</button><button id="connect-usb">Connect USB</button><button id="disconnect" disabled>Disconnect</button><span id="device">No device</span><output id="status" aria-live="polite">Disconnected — no acquired data</output></section>
  <details class="dfu-panel"><summary>Firmware / USB·BLE DFU — v1.1.1</summary>
  <p><strong>v1.1.0 보드에는 이 BIN을 사용하지 마세요.</strong> 서명 키와 슬롯 주소가 변경되어 MCUboot와 앱을 함께 교체해야 합니다.</p>
@@ -19,5 +19,5 @@
 </main>
 <dialog id="analysis-dialog"><h2></h2><div class="table-wrap"></div><button class="close-dialog">Close</button></dialog>
 <dialog id="lead-dialog"><h2>Lead-Off Status Registers</h2><div id="lead-grid"></div><button id="poll-lead">Refresh (idle)</button><button class="close-dialog">Close</button></dialog>
-<script src="dfu.js"></script><script src="core.js"></script><script src="vendor/jszip.min.js"></script><script src="scope.js"></script><script src="app.js"></script>
+<script src="dfu.js?v=scope-3c7ce21"></script><script src="core.js?v=scope-3c7ce21"></script><script src="vendor/jszip.min.js"></script><script src="scope.js?v=scope-3c7ce21"></script><script src="app.js?v=scope-3c7ce21"></script>
 </body></html>
