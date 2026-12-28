@@ -25,7 +25,7 @@ USB 250 SPS에서 8채널 내부 테스트 신호 수신을 확인했습니다. 
 - Scope / Histogram / FFT, SNR·THD·SINAD·SFDR·ENOB·CMRR 및 고조파/스퍼 분석, CSV/JSON ZIP 저장.
 - 250/500/1000 SPS 스트리밍. 2/4/8/16 kSPS는 최대 **2048 samples/ch RAM 수집 후 전송**. Single-shot은 1 sample/ch.
 
-**TI 원본 프로그램과 모든 기능·수치가 동일한 완성본이라고 검증한 것은 아닙니다.** 고속 무손실 연속 전송, 외부 클록 생성, TI 독점 저장 형식/MMB0 호환은 제공하지 않습니다. CONTINUOUS는 최근 구간을 보관합니다. 상세 대응표와 제한은 **[FEATURES.md](FEATURES.md)**에 있습니다.
+**TI 원본 프로그램과 모든 기능·수치가 동일한 완성본이라고 검증한 것은 아닙니다.** 고속 무손실 연속 전송, 외부 클록 생성, TI 독점 저장 형식/MMB0 호환은 제공하지 않습니다. CONTINUOUS는 STOP까지 수신한 전체 구간을 브라우저 메모리에 보관합니다. 다음 측정이나 새로고침 전에 저장하세요. 상세 대응표와 제한은 **[FEATURES.md](FEATURES.md)**에 있습니다.
 
 현재 검증은 실제 SDK 빌드·서명 검증·단위 테스트·브라우저 모의 통신입니다. **실물 업로드·EVM 수집·USB/BLE DFU·전원 중단 복구 시험은 아직 수행하지 않았습니다.** [검증 기록](VALIDATION.md)을 확인하세요.
 

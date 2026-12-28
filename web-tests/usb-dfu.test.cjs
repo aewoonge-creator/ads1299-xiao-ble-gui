@@ -1,7 +1,7 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),http=require('node:http');
 const {chromium}=require('playwright');
 const root=path.resolve(__dirname,'../web');
-const server=http.createServer((req,res)=>{const file=path.join(root,req.url==='/'?'index.html':req.url);try{res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}});
+const server=http.createServer((req,res)=>{const file=path.join(root,req.url==='/'?'index.html':req.url.split('?')[0]);try{res.setHeader('Content-Type',file.endsWith('.js')?'text/javascript':file.endsWith('.css')?'text/css':'text/html');res.end(fs.readFileSync(file));}catch{res.writeHead(404).end();}});
 (async()=>{
  await new Promise(r=>server.listen(0,'127.0.0.1',r));
  const browser=await chromium.launch({headless:true,...(process.env.CHROME_PATH?{executablePath:process.env.CHROME_PATH}:{})});
@@ -40,7 +40,7 @@ const server=http.createServer((req,res)=>{const file=path.join(root,req.url==='
  });
  await page.goto('http://127.0.0.1:'+server.address().port+'/');
  await page.click('#connect-usb');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);
- await page.fill('#count','32');await page.click('#acquire');await page.evaluate(()=>emitUsb(32));await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Stopped'));
+ await page.fill('#duration','0.128');await page.click('#acquire');await page.evaluate(()=>emitUsb(32));await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Stopped'));
  await page.locator('.dfu-panel summary').click();
  await page.click('#dfu-arm');await page.waitForFunction(()=>document.querySelector('#dfu-status').textContent.includes('USER'));assert.equal(await page.locator('#acquire').isDisabled(),false);
  await page.evaluate(()=>fixture.button=true);await page.click('#dfu-arm');await page.waitForFunction(()=>document.querySelector('#dfu-status').textContent.includes('허용됨'));assert.equal(await page.locator('#acquire').isDisabled(),true);
@@ -53,12 +53,12 @@ const server=http.createServer((req,res)=>{const file=path.join(root,req.url==='
  // All seven ADC rates are selectable; high-rate acquisition sends a bounded burst request.
  await page.getByRole('button',{name:'ADC Register',exact:true}).click();await page.getByRole('button',{name:'Channel Registers',exact:true}).click();
  await page.locator('select.reg-control').nth(2).selectOption('0');await page.waitForFunction(()=>document.querySelector('#rate').textContent==='16000 SPS'&&!document.querySelector('#acquire').disabled);
- await page.fill('#count','32');await page.click('#acquire');assert.ok(await page.evaluate(()=>fixture.commands.some(b=>b[2]===3&&b.length===7&&b[3]===32)));await page.evaluate(()=>emitUsb(32,0));await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Stopped'));
- await page.getByRole('button',{name:'GPIO and OTHER Registers',exact:true}).click();await page.getByLabel('Conversion mode').selectOption('1');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);await page.fill('#count','1');await page.click('#acquire');await page.evaluate(()=>emitUsb(1,0));await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1 samples/ch'));assert.ok(await page.evaluate(()=>fixture.commands.some(b=>b[2]===2&&b[3]===23&&(b[4]&8))));
- await page.getByLabel('Conversion mode').selectOption('0');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);
- await page.click('#continuous');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('2–16 kSPS'));
+ await page.fill('#duration','0.002');await page.click('#acquire');assert.ok(await page.evaluate(()=>fixture.commands.some(b=>b[2]===3&&b.length===7&&b[3]===32)));await page.evaluate(()=>emitUsb(32,0));await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Stopped'));
+ await page.getByRole('button',{name:'ADC Register',exact:true}).click();await page.getByRole('button',{name:'GPIO and OTHER Registers',exact:true}).click();await page.getByLabel('Conversion mode').selectOption('1');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);await page.fill('#duration','1');await page.click('#acquire');await page.evaluate(()=>emitUsb(1,0));await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('1 samples/ch'));assert.ok(await page.evaluate(()=>fixture.commands.some(b=>b[2]===2&&b[3]===23&&(b[4]&8))));
+ await page.getByRole('button',{name:'ADC Register',exact:true}).click();await page.getByLabel('Conversion mode').selectOption('0');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);
+ await page.click('#continuous');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('CONTINUOUS requires'));
  // ADC absent still permits connection and DFU; acquisition stays disabled.
- await page.waitForFunction(()=>fixture.closed===2);await page.evaluate(()=>fixture.adc=false);await page.click('#connect-usb');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('ADC unavailable'));assert.equal(await page.locator('#acquire').isDisabled(),true);assert.equal(await page.locator('#dfu-arm').isDisabled(),false);assert.equal(await page.locator('.device-reset').isDisabled(),false);
+ assert.equal(await page.evaluate(()=>fixture.closed),1);await page.click('#disconnect');await page.waitForFunction(()=>fixture.closed===2);await page.evaluate(()=>fixture.adc=false);await page.click('#connect-usb');await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('ADC unavailable'));assert.equal(await page.locator('#acquire').isDisabled(),true);assert.equal(await page.locator('#dfu-arm').isDisabled(),false);assert.equal(await page.locator('.device-reset').isDisabled(),false);
  await page.click('#disconnect');await page.waitForFunction(()=>fixture.closed===3);await page.evaluate(()=>fixture.adc=true);
  await page.click('#connect-usb');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);await page.evaluate(()=>corruptUsb());await page.waitForFunction(()=>fixture.closed===4);
  assert.deepEqual(errors,[]);console.log('USB/DFU browser workflow passed: CRC framing, acquisition, USER denial, arm, image list/confirm, chunk upload/test/reset, high-rate burst, ADC-absent DFU, corruption disconnect, four port closes.');

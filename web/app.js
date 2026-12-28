@@ -51,8 +51,8 @@ for(const [i,name]of ['Scope','Histogram','FFT'].entries()){const container=el('
 const save=el('div',{class:'save-layout'},pages[3].p),checks=el('div',{},save),channelChecks=el('div',{},save),form=el('div',{class:'form'},save),saveNames=['Scope Analysis','FFT Analysis','Histogram Analysis','Register Settings','Data - Codes','Data - Volts','FFT Data','Histogram Data'];
 function check(title,parent,checked){const l=el('label',{class:'check'},parent),c=el('input',{type:'checkbox'},l);c.checked=checked;l.append(document.createTextNode(title));return c;}
 el('h3',{text:'Select Items to Save'},checks);const saveItems=saveNames.map(n=>check(n,checks,['Register Settings','Data - Codes'].includes(n)));el('h3',{text:'Channels'},channelChecks);const saveChannels=colors.map((_,i)=>check('CH'+(i+1),channelChecks,true));
-const recordLabel=el('label',{text:'Record Number'},form);el('input',{id:'record',value:'0',maxlength:60},recordLabel);const commentLabel=el('label',{text:'User Comments'},form);el('textarea',{id:'comments'},commentLabel);input('reference','Actual VREFP − VREFN (V)',4.5,.1,5.5,form,'any');el('p',{text:'Each CSV includes PC start/end times, elapsed seconds and sampling rate. See measurement.csv for the session summary. Continuous mode saves the retained Samples/CH window. Stop acquisition before saving.'},form);button('Save to File',()=>saveFiles().catch(error),form,'save-button');
-function controls(){const idle=online&&confirmed&&!busy&&!dfuBusy&&!dfuArmed&&!running&&!starting;$$('.reg-control').forEach(x=>x.disabled=!idle);$('#acquire').disabled=$('#continuous').disabled=!idle;$('#stop').disabled=!running||busy;$('#count').disabled=$('#reference').disabled=running||starting;$('#connect').disabled=$('#connect-usb').disabled=online||busy||dfuBusy;$('#disconnect').disabled=!online&&!busy;$('#poll-lead').disabled=!idle;$('.save-button').disabled=running||starting||busy||!capture?.total;$$('.dfu-panel button').forEach(b=>b.disabled=!online||busy||running||dfuBusy);$('#dfu-file').disabled=dfuBusy;$('.device-reset').disabled=!(online&&!busy&&!dfuBusy&&!dfuArmed&&!running&&!starting);}
+const recordLabel=el('label',{text:'Record Number'},form);el('input',{id:'record',value:'0',maxlength:60},recordLabel);const commentLabel=el('label',{text:'User Comments'},form);el('textarea',{id:'comments'},commentLabel);input('reference','Actual VREFP − VREFN (V)',4.5,.1,5.5,form,'any');el('p',{text:'Each CSV includes PC start/end times, elapsed seconds and sampling rate. See measurement.csv for the session summary. CONTINUOUS records until STOP. All received samples are held in browser memory until the next run or reload. Save before starting again. Stop acquisition before saving.'},form);button('Save to File',()=>saveFiles().catch(error),form,'save-button');
+function controls(){const idle=online&&confirmed&&!busy&&!dfuBusy&&!dfuArmed&&!running&&!starting;$$('.reg-control').forEach(x=>x.disabled=!idle);$('#acquire').disabled=$('#continuous').disabled=!idle;$('#stop').disabled=!running||busy;$('#duration').disabled=$('#reference').disabled=running||starting;$('#connect').disabled=$('#connect-usb').disabled=online||busy||dfuBusy;$('#disconnect').disabled=!online&&!busy;$('#poll-lead').disabled=!idle;$('.save-button').disabled=running||starting||busy||!capture?.total;$$('.dfu-panel button').forEach(b=>b.disabled=!online||busy||running||dfuBusy);$('#dfu-file').disabled=dfuBusy;$('.device-reset').disabled=!(online&&!busy&&!dfuBusy&&!dfuArmed&&!running&&!starting);}
 function refresh(){for(const f of fields)f.s.value=(regs[f.a]>>f.shift)&f.mask;for(let a=0;a<24;a++){regRows[a][2].textContent=confirmed?hex(regs[a]):'—';for(let j=0;j<8;j++)regRows[a][j+3].textContent=confirmed?((regs[a]>>(7-j))&1):'—';}$('#rate').textContent=confirmed?A.RATES[regs[1]&7]+' SPS':'— SPS';controls();}
 async function write(a,v){if(!A.validRegister(a,v))throw Error('Invalid register value');await link.command(2,[a,v]);}
 async function perform(fn){if(busy)return;busy=true;controls();try{await fn();notice('Registers synchronized');}catch(e){link.disconnect();error(e);}finally{busy=false;refresh();}}
@@ -69,18 +69,54 @@ function localISO(ms){
  return new Date(ms+offset*60000).toISOString().slice(0,-1)
   +(offset<0?'-':'+')+pad(Math.floor(Math.abs(offset)/60))+':'+pad(Math.abs(offset)%60);
 }
+function updateElapsed(seconds){
+ const two=n=>String(Math.floor(n)).padStart(2,'0');
+ $('#elapsed').textContent=two(seconds/3600)+':'+two(seconds/60%60)+':'+two(seconds%60)+'.'+Math.floor(seconds*10)%10;
+ if(!capture.continuous)$('#progress').value=Math.min(100,seconds/capture.duration*100);
+}
 function finishTiming(reason){
  if(!capture || capture.endedAt!==undefined)return;
  capture.endedAt=Date.now();
  capture.elapsedSeconds=Number(((performance.now()-capture.startTick)/1000).toFixed(3));
  capture.endReason=reason;
+ updateElapsed(capture.elapsedSeconds);
+ if(capture.continuous)$('#progress').value=0;
+ else if(reason==='complete')$('#progress').value=100;
 }
-async function begin(continuous){if(!online||busy||dfuBusy||dfuArmed||running)return;try{const target=number('#count'),reference=number('#reference');if((regs[23]&8)&&(continuous||target!==1))throw Error('Single-shot: use ACQUIRE with Samples/CH = 1');if(A.RATES[regs[1]&7]>1000&&(continuous||target>2048))throw Error('2–16 kSPS: use ACQUIRE with 1–2048 Samples/CH (RAM capture)');capture=new A.Capture({regs,reference,target,continuous});capture.buffered=!continuous&&(capture.fs>1000 || !!(regs[23]&8));
+async function begin(continuous){
+ if(!online||busy||dfuBusy||dfuArmed||running)return;
+ const fs=A.RATES[regs[1]&7],single=!!(regs[23]&8);
+ let duration=null,reference,target=Infinity;
+ try{
+  reference=number('#reference');
+  if(continuous && (single||fs>1000))throw Error('CONTINUOUS requires continuous conversion at 250, 500 or 1000 SPS.');
+  if(!continuous){
+   duration=single?1/fs:number('#duration');
+   target=Math.round(fs*duration);
+   if(!Number.isSafeInteger(target)||target<1)throw Error('Enter a duration of at least '+1/fs+' seconds.');
+   if(fs>1000 && target>2048)throw Error('Maximum duration at '+fs+' SPS is '+2048/fs+' seconds.');
+  }
+ }catch(e){error(e);return;}
+ try{
+ capture=new A.Capture({regs,reference,target,continuous});
+ capture.duration=duration;
+ capture.buffered=fs>1000||single;
  pages[2].b.click();ap[0].b.click();updateScope();
- plots.forEach(p=>p.view=null);$('#progress').value=0;starting=true;running=true;busy=true;dirty=true;lastPacket=performance.now();controls();capture.startedAt=Date.now();capture.startTick=performance.now();await link.command(3,capture.buffered?[target&255,(target>>>8)&255,0,0]:[]);if(running)notice('Acquiring — USB/BLE samples');}catch(e){if(running)finishTiming('start-error');running=false;link.disconnect();error(e);}finally{starting=false;busy=false;controls();}}
+ plots.forEach(p=>p.view=null);updateElapsed(0);
+ if(continuous)$('#progress').removeAttribute('value');
+ starting=true;running=true;busy=true;dirty=true;lastPacket=performance.now();controls();capture.startedAt=Date.now();capture.startTick=performance.now();await link.command(3,capture.buffered?[target&255,(target>>>8)&255,0,0]:[]);if(running)notice('Acquiring — USB/BLE samples');}catch(e){if(running)finishTiming('start-error');running=false;link.disconnect();error(e);}finally{starting=false;busy=false;controls();}}
 async function stop(reason='manual'){if(!running)return;finishTiming(reason);running=false;plots[0].view=null;busy=true;controls();try{await link.command(4);notice(`Stopped — ${capture.total} samples/ch; missing ${capture.missing}`);}catch(e){link.disconnect();error(e);}finally{busy=false;dirty=true;controls();}}
 $('#acquire').onclick=()=>begin(false);$('#continuous').onclick=()=>begin(true);$('#stop').onclick=()=>stop();
-link.addEventListener('samples',e=>{if(!running||!capture)return;try{const packet=A.decodePacket(e.detail),complete=capture.append(packet);lastPacket=performance.now();updateLead(packet.rows.at(-1).status);$('#progress').value=Math.min(100,100*capture.total/capture.target);$('#notice').textContent=`${capture.total} samples/ch received · retained ${capture.rows.length-capture.offset} · missing ${capture.missing} · ${capture.fs} SPS`;dirty=true;if(complete)stop('complete');}catch(e){stop('error').finally(()=>error(e));}});
+link.addEventListener('samples',e=>{if(!running||!capture)return;try{const packet=A.decodePacket(e.detail),complete=capture.append(packet);lastPacket=performance.now();updateLead(packet.rows.at(-1).status);$('#notice').textContent=`${capture.total} samples/ch received · retained ${capture.rows.length-capture.offset} · missing ${capture.missing} · ${capture.fs} SPS`;dirty=true;if(complete)stop('complete');}catch(e){stop('error').finally(()=>error(e));}});
+setInterval(()=>{
+ if(!running||starting)return;
+ const seconds=(performance.now()-capture.startTick)/1000;
+ updateElapsed(seconds);
+ if(!capture.continuous && !capture.buffered && seconds>=capture.duration){
+  const empty=!capture.total;
+  stop('complete').then(()=>{if(empty)error(Error('No samples received during the selected duration.'));});
+ }
+},50);
 setInterval(()=>{if(running&&!starting&&performance.now()-lastPacket>Math.max(5000,(capture?.buffered?capture.target/capture.fs*1000+5000:5000)))stop('timeout').finally(()=>error(Error('No sample notifications for 5 seconds. Check ADS1299 DRDY / clock / SPI.')));},1000);
 function number(id){const x=$(id);if(!x.checkValidity()||!Number.isFinite(Number(x.value)))throw Error('Invalid '+(x.parentElement.textContent||id));return Number(x.value);}
 function params(){const p={window:$('#window').value,harmonics:number('#harmonics'),dcBins:number('#dc-bins'),fundBins:number('#fund-bins'),harmBins:number('#harm-bins'),inputVpp:number('#input-vpp'),low:number('#low'),high:number('#high')};if(p.low>=p.high)throw Error('Low frequency must be below high frequency');return p;}
@@ -187,9 +223,9 @@ function sessionFields(){
 function csv(rows){
  const fields=sessionFields();
  return rows.map((row,i)=>row.concat(i?Object.values(fields):Object.keys(fields)).map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';}
-async function saveFiles(){requireData();if(running)throw Error('Stop acquisition before saving');const ch=saveChannels.flatMap((c,i)=>c.checked?[i]:[]),selected=saveNames.filter((_,i)=>saveItems[i].checked);if(!ch.length||!selected.length)throw Error('Select channels and items to save');if(selected.some(n=>n.includes('FFT')))requireData(true);const zip=new JSZip(),rows=capture.retained(),p=params(),inputRef=$('#input-ref').checked,values=ch.map(c=>channel(c));
+async function saveFiles(){requireData();if(running)throw Error('Stop acquisition before saving');const ch=saveChannels.flatMap((c,i)=>c.checked?[i]:[]),selected=saveNames.filter((_,i)=>saveItems[i].checked);if(!ch.length||!selected.length)throw Error('Select channels and items to save');if(selected.some(n=>n.includes('FFT')))requireData(true);const zip=new JSZip(),rows=capture.retained(),p=params(),inputRef=$('#input-ref').checked,values=selected.some(n=>n==='Data - Volts'||n==='FFT Data'||n==='Histogram Data')?ch.map(c=>channel(c)):[];
  const timing=sessionFields();
- const counts={EndReason:capture.endReason,ReceivedPerChannel:capture.total,
+ const counts={Mode:capture.continuous?'continuous':'acquire',RequestedDuration_s:capture.duration,EndReason:capture.endReason,ReceivedPerChannel:capture.total,
   SavedPerChannel:rows.length,Missing:capture.missing,FirstSavedSequence:rows[0].seq,
   LastSavedSequence:rows.at(-1).seq,SavedSampleDuration_s:rows.length/capture.fs};
  zip.file('measurement.csv',csv([Object.keys(counts),Object.values(counts)]));

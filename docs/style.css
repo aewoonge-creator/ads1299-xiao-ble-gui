@@ -13,3 +13,5 @@
 
 .scope-group{display:flex;align-items:center;gap:9px;border-left:1px solid #999;padding-left:10px}
 .scope-group label:first-child{font-weight:bold}
+
+#elapsed{font:600 14px monospace;font-variant-numeric:tabular-nums}#duration{width:96px}

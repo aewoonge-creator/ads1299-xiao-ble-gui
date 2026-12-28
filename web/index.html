@@ -1,6 +1,6 @@
 <!doctype html>
 <html lang="ko">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="app-version" content="v1.1.1-scope"><title>ADS1299EEG-FE · USB / BLE Evaluation</title><link rel="stylesheet" href="style.css?v=scope-hpf-1"></head>
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="app-version" content="v1.1.1-scope"><title>ADS1299EEG-FE · USB / BLE Evaluation</title><link rel="stylesheet" href="style.css?v=timer-1"></head>
 <body>
 <main>
  <header><span>ADS1299EEG-FE</span><small>XIAO nRF54L15 · USB / BLE Evaluation &middot; Live Scope 1.1.1 + HPF</small></header>
@@ -13,11 +13,11 @@
  <button id="dfu-arm">DFU 허용</button><button id="dfu-upload">업로드 / 시험 부팅</button><button id="dfu-list">이미지 확인</button><button id="dfu-confirm">현재 펌웨어 확정</button><button id="dfu-exit">DFU 종료</button>
  <progress id="dfu-progress" max="100" value="0"></progress><output id="dfu-status" role="status">Connect USB or BLE</output>
  </details>
- <section class="acquisition"><label>Data Rate<output id="rate">— SPS</output></label><label>Progress<progress id="progress" max="100" value="0"></progress></label><label>Samples/CH<input id="count" type="number" value="1000" min="1" max="262144"></label><button id="acquire" disabled>ACQUIRE</button><button id="continuous" disabled>CONTINUOUS</button><button id="stop" disabled>STOP</button><label class="check"><input id="input-ref" type="checkbox" checked>Analysis Data input referred</label><button id="lead">Show/Poll Lead Off Status</button></section>
+ <section class="acquisition"><label>Data Rate<output id="rate">— SPS</output></label><label><output id="elapsed">00:00:00.0</output><progress id="progress" max="100" value="0"></progress></label><label>Duration (s)<input id="duration" title="ACQUIRE only. CONTINUOUS runs until STOP." type="number" value="10" min="0.001" step="any" required></label><button id="acquire" disabled>ACQUIRE</button><button id="continuous" disabled>CONTINUOUS</button><button id="stop" disabled>STOP</button><label class="check"><input id="input-ref" type="checkbox" checked>Analysis Data input referred</label><button id="lead">Show/Poll Lead Off Status</button></section>
  <div class="workspace"><nav id="main-tabs" class="tabs vertical" aria-label="Main panels"></nav><section id="content"></section></div>
  <footer id="notice">ADC settings are not confirmed until a USB/BLE register read succeeds. Chrome / Edge · HTTPS.</footer>
 </main>
 <dialog id="analysis-dialog"><h2></h2><div class="table-wrap"></div><button class="close-dialog">Close</button></dialog>
 <dialog id="lead-dialog"><h2>Lead-Off Status Registers</h2><div id="lead-grid"></div><button id="poll-lead">Refresh (idle)</button><button class="close-dialog">Close</button></dialog>
-<script src="dfu.js?v=scope-hpf-1"></script><script src="core.js?v=scope-hpf-1"></script><script src="vendor/jszip.min.js"></script><script src="scope.js?v=scope-hpf-1"></script><script src="app.js?v=csv-time-1"></script>
+<script src="dfu.js?v=timer-1"></script><script src="core.js?v=timer-1"></script><script src="vendor/jszip.min.js"></script><script src="scope.js?v=timer-1"></script><script src="app.js?v=timer-1"></script>
 </body></html>

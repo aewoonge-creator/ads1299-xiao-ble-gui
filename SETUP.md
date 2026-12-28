@@ -31,7 +31,7 @@ Chrome/Edge에서 [GUI](https://aewoonge-creator.github.io/ads1299-xiao-ble-gui/
 - BLE: Connect BLE → **ADS1299-BLE**. Windows Bluetooth가 켜져 있어야 합니다.
 - 연결 후 실제 레지스터를 읽어야 ACQUIRE가 활성화됩니다. ADC 응답이 없어도 USB/BLE 연결과 DFU는 사용할 수 있습니다. EVM 전원을 나중에 켰다면 ADC Register → Register Map → Reset ADS1299로 다시 초기화합니다.
 - 첫 시험은 250 SPS, 내부 TEST 또는 input-short로 시작합니다. gain/MUX/BIAS/lead-off를 설정하고 readback을 확인합니다.
-- 250/500/1000 SPS: ACQUIRE 또는 CONTINUOUS. 2–16 kSPS: ACQUIRE, **최대 2048 Samples/CH**. Single-shot: CONFIG4 설정 후 **Samples/CH=1**, ACQUIRE.
+- 250/500/1000 SPS에서 ACQUIRE는 Duration (s)에 입력한 초 단위로 측정합니다. CONTINUOUS는 STOP까지 측정합니다. 다음 측정이나 새로고침 전에 Save에서 저장하세요. Single-shot은 한 샘플만 수집합니다. 현재 P2.09 폴링 펌웨어는 2–16 kSPS를 지원하지 않습니다.
 - 정지 후 Save에서 저장 항목과 채널을 선택합니다. 원본의 24-bit 코드·상태·순번을 보존하며, 누락을 보간하지 않습니다.
 - 한 번에 하나의 제어 호스트를 사용하세요. 수집을 시작한 링크가 데이터를 받습니다. 다른 링크의 제어는 수집 중 거부합니다. USB keepalive가 10초 동안 없거나 BLE가 끊기면 수집을 중단합니다.
 

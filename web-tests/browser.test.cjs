@@ -12,7 +12,7 @@ const server=http.createServer((req,res)=>{let file=path.join(root,decodeURIComp
  await page.screenshot({path:path.resolve(__dirname,'../../web-register-preview.png'),fullPage:true});
  await page.click('#connect');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);assert.match(await page.locator('#status').textContent(),/Connected/);
  await page.locator('select.reg-control').nth(3).selectOption('1');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);assert.ok(await page.evaluate(()=>commands.some(c=>c[2]===2&&c[3]===2&&c[4]===0xd0)));
- await page.fill('#count','128');await page.click('#acquire');await page.evaluate(()=>emitSamples(64));
+ await page.fill('#duration','0.512');await page.click('#acquire');await page.evaluate(()=>emitSamples(64));
  await page.waitForSelector('.scope-tools output.live');
  assert.equal(await page.evaluate(()=>commands.filter(c=>c[2]===3).at(-1).length),3);
  assert.equal(await page.isChecked('#hpf'),false);
@@ -42,7 +42,7 @@ const server=http.createServer((req,res)=>{let file=path.join(root,decodeURIComp
   assert.ok(row.endsWith('"'+m.MeasurementStart+'","'+m.MeasurementEnd+'","'+m.Duration_s+'","250"'),name);
  }
  assert.equal((await zip.file('data-codes.csv').async('string')).trim().split('\r\n').length,129);
- await page.fill('#count','32');await page.click('#continuous');await page.evaluate(()=>emitSamples(100,2));await page.click('#stop');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);assert.match(await page.locator('#status').textContent(),/missing 2/);
+ await page.fill('#duration','');await page.click('#continuous');await page.evaluate(()=>emitSamples(100,2));await page.click('#stop');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);assert.match(await page.locator('#status').textContent(),/missing 2/);
  await page.getByRole('button',{name:'Save',exact:true}).click();
  await page.locator('.save-layout input[type=checkbox]').first().uncheck();
  for(const box of await page.locator('.save-layout input[type=checkbox]').all()){
@@ -52,10 +52,22 @@ const server=http.createServer((req,res)=>{let file=path.join(root,decodeURIComp
  await page.getByRole('button',{name:'Save to File',exact:true}).click();
  const secondZip=await JSZip.loadAsync(fs.readFileSync(await (await second).path()));
  const session=JSON.parse(await secondZip.file('metadata.json').async('string')).measurement;
- assert.equal(session.EndReason,'manual');assert.equal(session.SavedPerChannel,32);
+ assert.equal(session.EndReason,'manual');assert.equal(session.SavedPerChannel,100);
  assert.equal(session.ReceivedPerChannel,100);assert.equal(session.Missing,2);
- assert.equal(session.SavedSampleDuration_s,32/250);
+ assert.equal(session.SavedSampleDuration_s,100/250);
+ assert.equal(session.RequestedDuration_s,null);
+ await page.fill('#duration','0.128');
  await page.click('#acquire');await page.evaluate(()=>{emitSamples(16);emitSamples(16,1);});await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Stopped'));await page.getByRole('button',{name:'Analysis',exact:true}).click();await page.getByRole('button',{name:'FFT',exact:true}).click();await page.waitForTimeout(250);assert.match(await page.locator('.plot-footnote').nth(2).textContent(),/missing samples/);
  await page.evaluate(()=>dropBLE());assert.equal(await page.locator('#acquire').isDisabled(),true);assert.equal(await page.locator('#rate').textContent(),'— SPS');await page.click('#connect');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);await page.click('#acquire');await page.evaluate(()=>emitSamples(32));await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Stopped'));
+ // A sparse stream must still stop at the requested time.
+ await page.fill('#duration','0.3');await page.click('#acquire');
+ await page.evaluate(()=>emitSamples(3));
+ await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Stopped'),null,{timeout:2000});
+ assert.match(await page.textContent('#elapsed'),/00:00:00\.[3-9]/);
+ await page.click('#continuous');await page.evaluate(()=>emitSamples(200));
+ await page.waitForTimeout(450);
+ assert.equal(await page.isEnabled('#stop'),true);
+ await page.click('#stop');await page.waitForFunction(()=>!document.querySelector('#acquire').disabled);
+ assert.match(await page.textContent('#status'),/200 samples/);
  await page.setViewportSize({width:800,height:900});await page.getByRole('button',{name:'ADC Register',exact:true}).click();await page.screenshot({path:path.resolve(__dirname,'../../web-compact-preview.png'),fullPage:true});assert.deepEqual(errors,[]);console.log('Browser workflow passed: connection, write/readback, finite/continuous capture, gap rejection, statistics, ZIP export, disconnect/reconnect, responsive render.');
  }finally{await browser.close();server.close();}})().catch(e=>{console.error(e);server.close();process.exitCode=1;});
