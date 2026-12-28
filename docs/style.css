@@ -3,3 +3,10 @@
 .sub-panel:has(.plot-panel){height:100%}.plot-wrap canvas{position:absolute;inset:0}.plot-wrap{overflow:hidden}
 
 .dfu-panel{margin:8px;padding:10px;border:1px solid #777;background:#eee}.dfu-panel p{font-size:13px;line-height:1.5}.dfu-panel summary{cursor:pointer;font-weight:bold}.dfu-panel button{margin:4px}.dfu-panel output{display:block;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:8px}.dfu-panel progress{width:180px}.connection{flex-wrap:wrap}
+.scope-tools{display:flex;align-items:center;flex-wrap:wrap;gap:7px 14px;padding:6px 10px;background:#d0d0d0;border:1px inset #eee;font-size:12px}
+.scope-tools label{display:flex;align-items:center;flex-direction:row;gap:5px;white-space:nowrap}
+.scope-tools select,.scope-tools input[type=number]{width:auto;min-width:54px;height:26px;font-size:13px}
+.scope-tools input[type=number]{width:74px}
+.scope-tools output{font-weight:bold;letter-spacing:.06em;color:#444;margin-right:auto}
+.scope-tools output.live{color:#005436}
+.scope-tools input:invalid:not(:disabled){outline:2px solid #ae1515}

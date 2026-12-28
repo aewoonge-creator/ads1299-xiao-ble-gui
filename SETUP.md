@@ -59,7 +59,7 @@ NCS v2.9.3 / toolchain b620d30767:
 
 `firmware/VERSION`을 새 버전으로 갱신하고 빌드합니다. `docs/firmware/manifest.json`은 빌드한 소스와 HEX/BIN의 SHA-256을 기록합니다.
 
-서명 키는 로컬 `.local-keys/xiao-development.pem`에만 보관하며 GitHub에는 포함하지 않습니다. **이 키를 별도 백업하세요.** 다른 키로 만든 BIN은 기존 MCUboot에서 허용되지 않습니다. 다른 PC에서는 같은 키를 안전하게 옮긴 뒤 `-SigningKey` 인자로 지정합니다. 키가 없는 새 clone에서 기본 빌드를 하면 새 키가 생성되므로, 그 경우 전체 HEX를 다시 SWD 설치해야 합니다.
+기존 서명 키를 .local-keys/xiao-v111.pem에 보관하세요. 키가 없으면 빌드가 중단됩니다. v1.1.0 보드는 새 키와 슬롯 배치가 달라 BIN 업데이트가 불가능합니다. 기존 메모리를 백업하고 MCUboot와 앱을 함께 교체해야 합니다.
 
 서명 검증·물리 버튼 DFU 허용을 사용합니다. BLE 데이터 암호화/사용자 인증이나 버전 하향 방지 정책을 추가한 제품용 보안 구성은 아닙니다.
 

@@ -62,11 +62,13 @@ link.addEventListener('connected',e=>{online=e.detail;if(!online){running=starti
 $('#connect').onclick=async()=>{busy=true;controls();try{await link.connect();}catch(e){error(e);}finally{busy=false;controls();}};$('#disconnect').onclick=()=>link.disconnect();
 $('#connect-usb').onclick=async()=>{busy=true;controls();try{await link.connectSerial();}catch(e){error(e);}finally{busy=false;controls();}};
 link.addEventListener('fault',e=>error(e.detail));
-async function begin(continuous){if(!online||busy||dfuBusy||dfuArmed||running)return;try{const target=number('#count'),reference=number('#reference');if((regs[23]&8)&&(continuous||target!==1))throw Error('Single-shot: use ACQUIRE with Samples/CH = 1');if(A.RATES[regs[1]&7]>1000&&(continuous||target>2048))throw Error('2–16 kSPS: use ACQUIRE with 1–2048 Samples/CH (RAM capture)');capture=new A.Capture({regs,reference,target,continuous});plots.forEach(p=>p.view=null);$('#progress').value=0;starting=true;running=true;busy=true;dirty=true;lastPacket=performance.now();controls();await link.command(3,!continuous&&target<=2048?[target&255,(target>>>8)&255,0,0]:[]);if(running)notice('Acquiring — USB/BLE samples');}catch(e){running=false;link.disconnect();error(e);}finally{starting=false;busy=false;controls();}}
-async function stop(){if(!running)return;running=false;busy=true;controls();try{await link.command(4);notice(`Stopped — ${capture.total} samples/ch; missing ${capture.missing}`);}catch(e){link.disconnect();error(e);}finally{busy=false;dirty=true;controls();}}
+async function begin(continuous){if(!online||busy||dfuBusy||dfuArmed||running)return;try{const target=number('#count'),reference=number('#reference');if((regs[23]&8)&&(continuous||target!==1))throw Error('Single-shot: use ACQUIRE with Samples/CH = 1');if(A.RATES[regs[1]&7]>1000&&(continuous||target>2048))throw Error('2–16 kSPS: use ACQUIRE with 1–2048 Samples/CH (RAM capture)');capture=new A.Capture({regs,reference,target,continuous});capture.buffered=!continuous&&(capture.fs>1000 || !!(regs[23]&8));
+ pages[2].b.click();ap[0].b.click();updateScope();
+ plots.forEach(p=>p.view=null);$('#progress').value=0;starting=true;running=true;busy=true;dirty=true;lastPacket=performance.now();controls();await link.command(3,capture.buffered?[target&255,(target>>>8)&255,0,0]:[]);if(running)notice('Acquiring — USB/BLE samples');}catch(e){running=false;link.disconnect();error(e);}finally{starting=false;busy=false;controls();}}
+async function stop(){if(!running)return;running=false;plots[0].view=null;busy=true;controls();try{await link.command(4);notice(`Stopped — ${capture.total} samples/ch; missing ${capture.missing}`);}catch(e){link.disconnect();error(e);}finally{busy=false;dirty=true;controls();}}
 $('#acquire').onclick=()=>begin(false);$('#continuous').onclick=()=>begin(true);$('#stop').onclick=stop;
-link.addEventListener('samples',e=>{if(!running||!capture)return;try{const packet=A.decodePacket(e.detail),complete=capture.append(packet);lastPacket=performance.now();updateLead(packet.rows.at(-1).status);$('#progress').value=Math.min(100,100*capture.total/capture.target);$('#notice').textContent=`${capture.total} samples/ch received · retained ${capture.retained().length} · missing ${capture.missing} · ${capture.fs} SPS`;dirty=true;if(complete)stop();}catch(e){stop().finally(()=>error(e));}});
-setInterval(()=>{if(running&&!starting&&performance.now()-lastPacket>Math.max(5000,(!capture?.continuous&&capture?.target<=2048?capture.target/capture.fs*1000+5000:5000)))stop().finally(()=>error(Error('No sample notifications for 5 seconds. Check ADS1299 DRDY / clock / SPI.')));},1000);
+link.addEventListener('samples',e=>{if(!running||!capture)return;try{const packet=A.decodePacket(e.detail),complete=capture.append(packet);lastPacket=performance.now();updateLead(packet.rows.at(-1).status);$('#progress').value=Math.min(100,100*capture.total/capture.target);$('#notice').textContent=`${capture.total} samples/ch received · retained ${capture.rows.length-capture.offset} · missing ${capture.missing} · ${capture.fs} SPS`;dirty=true;if(complete)stop();}catch(e){stop().finally(()=>error(e));}});
+setInterval(()=>{if(running&&!starting&&performance.now()-lastPacket>Math.max(5000,(capture?.buffered?capture.target/capture.fs*1000+5000:5000)))stop().finally(()=>error(Error('No sample notifications for 5 seconds. Check ADS1299 DRDY / clock / SPI.')));},1000);
 function number(id){const x=$(id);if(!x.checkValidity()||!Number.isFinite(Number(x.value)))throw Error('Invalid '+(x.parentElement.textContent||id));return Number(x.value);}
 function params(){const p={window:$('#window').value,harmonics:number('#harmonics'),dcBins:number('#dc-bins'),fundBins:number('#fund-bins'),harmBins:number('#harm-bins'),inputVpp:number('#input-vpp'),low:number('#low'),high:number('#high')};if(p.low>=p.high)throw Error('Low frequency must be below high frequency');return p;}
 function full(ch){return capture.reference/($('#input-ref').checked?A.GAINS[(capture.regs[5+ch]>>4)&7]:1);}
@@ -86,8 +88,68 @@ function draw(p){const canvas=p.canvas,w=canvas.clientWidth,h=canvas.clientHeigh
  for(const s of p.series){c.strokeStyle=colors[s.ch];c.lineWidth=1;c.beginPath();let pen=false;const stride=Math.max(1,Math.floor(s.x.length/Math.max(1000,w*3)));for(let i=0;i<s.x.length;i+=stride){let lo=i,hi=i,gap=false;for(let j=i;j<Math.min(i+stride,s.x.length);j++){if(s.y[j]<s.y[lo])lo=j;if(s.y[j]>s.y[hi])hi=j;if(s.breaks?.has(j))gap=true;}if(gap)pen=false;for(const j of (gap?Array.from({length:Math.min(stride,s.x.length-i)},(_,k)=>i+k):[...new Set([i,lo,hi,Math.min(i+stride-1,s.x.length-1)])].sort((a,b)=>a-b))){if(!Number.isFinite(s.y[j])){pen=false;continue;}const x=X(s.x[j]),y=Y(s.y[j]);if(!pen||s.breaks?.has(j)){c.moveTo(x,y);pen=true;}else c.lineTo(x,y);}}c.stroke();}c.restore();
  if(!p.series.length){c.fillStyle='#bbb';c.textAlign='center';c.fillText('No acquired data',w/2,h/2);}
 }
-function render(){if(!dirty)return;dirty=false;for(const [i,p]of plots.entries()){if(!p.canvas.closest('.panel').classList.contains('active')||!ap[i].p.classList.contains('active'))continue;p.series=[];try{if(capture?.total){requireData(i===2);const channels=Number(p.sel.value)<0?colors.map((_,j)=>j):[Number(p.sel.value)],rows=capture.retained(),breaks=new Set(rows.flatMap((r,j)=>j&&r.seq!==((rows[j-1].seq+1)>>>0)?[j]:[]));for(const ch of channels){const y=channel(ch);if(i===0){let time=0;const x=rows.map((r,j)=>{if(j)time+=((r.seq-rows[j-1].seq)>>>0)/capture.fs;return time;});p.series.push({ch,x,y,breaks});}else if(i===1){const hist=A.histogram(y,number('#bins'));p.series.push({ch,x:hist.x,y:hist.counts});}else{const fft=A.spectrum(y,capture.fs,full(ch),$('#window').value,$('#fft-ref').value);p.series.push({ch,x:fft.freq,y:fft.db});const desired=number('#desired'),k=Math.max(1,Math.min(fft.n/2-1,Math.round(desired*fft.n/capture.fs)));$('#ideal').textContent='Ideal Ain: '+(k*capture.fs/fft.n).toPrecision(7)+' Hz';}}p.foot.textContent=`${rows.length} retained samples/ch · missing ${capture.missing} · scroll to zoom / drag to pan / double-click to reset`+(i===2?' · FFT uses last power-of-two sample count':'');}else p.foot.textContent='No acquired data';}catch(e){p.foot.textContent=e.message;}draw(p);}}
-$$('input,select').forEach(x=>x.addEventListener('change',()=>{dirty=true;}));new ResizeObserver(()=>dirty=true).observe($('#content'));setInterval(render,150);
+const scopeBar=el('div',{class:'scope-tools'});
+plots[0].canvas.closest('.plot-panel').prepend(scopeBar);
+const liveLabel=el('output',{text:'IDLE'},scopeBar);
+const seconds=labeledSelect('Live window',[2,5,10,20].map(n=>[n,n+' s']),scopeBar,'scope-window');
+seconds.value='5';
+const low=el('input',{type:'checkbox',id:'lpf'},el('label',{text:'LPF'},scopeBar));
+const cutoff=input('cutoff','Cutoff (Hz)',40,0.1,124.9,scopeBar,'0.1');
+cutoff.required=true;
+const orders=ns=>ns.map(n=>[n,n]);
+const lowOrder=labeledSelect('LPF order',orders([1,2,3,4,5,6,7,8]),scopeBar,'lpf-order');
+lowOrder.value='4';
+const notch=labeledSelect('Notch',[[0,'Off'],[50,'50 Hz'],[60,'60 Hz']],scopeBar,'notch');
+const notchOrder=labeledSelect('Notch order',orders([2,4,6,8]),scopeBar,'notch-order');
+function updateScope(){
+ cutoff.disabled=lowOrder.disabled=!low.checked;
+ notchOrder.disabled=!Number(notch.value);
+ cutoff.max=(capture?.fs || A.RATES[regs[1]&7])/2-0.1;
+ plots[0].view=null;
+ dirty=true;
+}
+scopeBar.oninput=updateScope;
+updateScope();
+let cacheKey,filtered;
+function scopeSeries(p,channels){
+ const fs=capture.fs,ref=$('#input-ref').checked;
+ cutoff.max=fs/2-0.1;
+ if(low.checked && !cutoff.checkValidity())throw Error('Set LPF cutoff from 0.1 to '+cutoff.max+' Hz for '+fs+' SPS.');
+ const settings=[fs,low.checked?number('#cutoff'):0,+lowOrder.value,+notch.value,+notchOrder.value];
+ const key=[running,seconds.value,...settings].join('/');
+ if(key!==cacheKey || filtered.source!==capture){
+  filtered={source:capture, bank:colors.map(()=>scopeFilter(...settings)), values:new WeakMap()};
+  cacheKey=key;
+ }
+ const first=running?Math.max(capture.offset,capture.rows.length-fs*Number(seconds.value)):capture.offset;
+ const rows=capture.rows.slice(first),x=[],breaks=new Set();
+ let t=0;
+ rows.forEach((row,i)=>{
+  if(i){
+   const delta=(row.seq-rows[i-1].seq)>>>0;
+   if(delta!==1)breaks.add(i);
+   t+=delta/fs;
+  }
+  x.push(t);
+  if(!filtered.values.has(row))filtered.values.set(row,row.codes.map((v,ch)=>filtered.bank[ch](v,row.seq)));
+ });
+ if(running)for(let j=0;j<x.length;j++)x[j]-=t;
+ for(const ch of channels){
+  const factor=A.volts(1,capture.regs[5+ch],capture.reference,ref);
+  p.series.push({ch,x,breaks,y:rows.map(r=>filtered.values.get(r)[ch]*factor)});
+ }
+ p.foot.textContent=rows.length+' shown / '+capture.total+' received per channel · '+capture.missing+' missing · Filters affect Scope only. Statistics, FFT and exports use raw samples.';
+}
+
+function render(){if(!dirty)return;dirty=false;for(const [i,p]of plots.entries()){if(!p.canvas.closest('.panel').classList.contains('active')||!ap[i].p.classList.contains('active'))continue;p.series=[];
+ if(i===0){
+  liveLabel.textContent=running?(capture.buffered?'BUFFERING':capture.total?'LIVE':'WAITING'):capture?.total?'STOPPED':'IDLE';
+  liveLabel.classList.toggle('live',running && !capture.buffered && capture.total>0);
+ }
+ try{if(capture?.total){requireData(i===2);const channels=Number(p.sel.value)<0?colors.map((_,j)=>j):[Number(p.sel.value)];
+ if(i===0){scopeSeries(p,channels);draw(p);continue;}
+ const rows=capture.retained(),breaks=new Set(rows.flatMap((r,j)=>j&&r.seq!==((rows[j-1].seq+1)>>>0)?[j]:[]));for(const ch of channels){const y=channel(ch);if(i===1){const hist=A.histogram(y,number('#bins'));p.series.push({ch,x:hist.x,y:hist.counts});}else{const fft=A.spectrum(y,capture.fs,full(ch),$('#window').value,$('#fft-ref').value);p.series.push({ch,x:fft.freq,y:fft.db});const desired=number('#desired'),k=Math.max(1,Math.min(fft.n/2-1,Math.round(desired*fft.n/capture.fs)));$('#ideal').textContent='Ideal Ain: '+(k*capture.fs/fft.n).toPrecision(7)+' Hz';}}p.foot.textContent=`${rows.length} retained samples/ch · missing ${capture.missing} · scroll to zoom / drag to pan / double-click to reset`+(i===2?' · FFT uses last power-of-two sample count':'');}else p.foot.textContent='No acquired data';}catch(e){p.foot.textContent=e.message;}draw(p);}}
+$$('input,select').forEach(x=>x.addEventListener('change',()=>{dirty=true;}));new ResizeObserver(()=>dirty=true).observe($('#content'));setInterval(render,60);
 function csv(rows){return rows.map(r=>r.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\r\n')+'\r\n';}
 async function saveFiles(){requireData();if(running)throw Error('Stop acquisition before saving');const ch=saveChannels.flatMap((c,i)=>c.checked?[i]:[]),selected=saveNames.filter((_,i)=>saveItems[i].checked);if(!ch.length||!selected.length)throw Error('Select channels and items to save');if(selected.some(n=>n.includes('FFT')))requireData(true);const zip=new JSZip(),rows=capture.retained(),p=params(),inputRef=$('#input-ref').checked,values=ch.map(c=>channel(c));
  const meta={record:$('#record').value,comments:$('#comments').value,created:new Date().toISOString(),sampleRate:capture.fs,referenceVolts:capture.reference,inputReferred:inputRef,channels:ch.map(c=>c+1),retained:rows.length,totalReceived:capture.total,missing:capture.missing,continuous:capture.continuous,analysis:p,registers:capture.regs};zip.file('metadata.json',JSON.stringify(meta,null,2));

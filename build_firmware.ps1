@@ -40,18 +40,18 @@ $python = Join-Path $Toolchain 'opt\bin\python.exe'
 if (!$SigningKey) {
     $keyDir = Join-Path $repository '.local-keys'
     New-Item -ItemType Directory -Force -Path $keyDir | Out-Null
-    $SigningKey = Join-Path $keyDir 'xiao-development.pem'
+    $SigningKey = Join-Path $keyDir 'xiao-v111.pem'
 }
 if (!(Test-Path -LiteralPath $SigningKey -PathType Leaf)) {
-    throw 'Existing v1.1.0 signing key required; refusing to generate or replace a key.'
+    throw 'Existing v1.1.1 signing key required; refusing to generate or replace a key.'
 }
 $SigningKey = (Resolve-Path -LiteralPath $SigningKey).Path
-# Verify continuity against the existing published 1.1.0 image before building.
+# Verify continuity against the existing published 1.1.1 image before building.
 $referenceImage = Join-Path $repository 'docs\firmware\xiao-update.bin'
-$referenceHash = '16877BFE1062235AF5AFAB52571342D26F1382933EF2B64A6A5AECD33B1C79D7'
-if ((Get-FileHash -LiteralPath $referenceImage).Hash -ne $referenceHash) { throw 'Unexpected v1.1.0 reference image; stop and review.' }
+$referenceHash = '0EC7B58D2CB31580E28B718F0E01D05F8678911E9E68AFE4F3A5A32C8BBBB1D4'
+if ((Get-FileHash -LiteralPath $referenceImage).Hash -ne $referenceHash) { throw 'Unexpected v1.1.1 reference image; stop and review.' }
 & $python (Join-Path $Sdk 'bootloader\mcuboot\scripts\imgtool.py') verify -k $SigningKey $referenceImage
-if ($LASTEXITCODE -ne 0) { throw 'Signing key does not verify the existing v1.1.0 image. Stop.' }
+if ($LASTEXITCODE -ne 0) { throw 'Signing key does not verify the existing v1.1.1 image. Stop.' }
 $releasePath = [IO.Path]::GetFullPath((Join-Path $repository 'docs\firmware'))
 if ([IO.Path]::GetFullPath($OutputDirectory).TrimEnd('\') -eq $releasePath.TrimEnd('\')) { throw 'Candidate must not overwrite the published release.' }
 $build = Join-Path $stage 'build'

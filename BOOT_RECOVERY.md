@@ -1,3 +1,5 @@
+> Historical notes for v1.1.0. The v1.1.1 release uses a new signing key and layout. See SETUP.md.
+
 # v1.1.1 boot recovery candidate — not yet built/flashed
 
 ## Diagnosis of released v1.1.0

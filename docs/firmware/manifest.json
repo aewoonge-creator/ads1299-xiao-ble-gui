@@ -1,12 +1,12 @@
 {
   "board": "xiao_eeg/nrf54l15/cpuapp",
   "sdk": "v2.9.3",
-  "version": "VERSION_MAJOR = 1\r\nVERSION_MINOR = 1\r\nPATCHLEVEL = 0\r\nVERSION_TWEAK = 0\r\nEXTRAVERSION =\r\n",
-  "build_utc": "2026-12-24T01:33:42.3674101Z",
+  "version": "VERSION_MAJOR = 1\r\nVERSION_MINOR = 1\r\nPATCHLEVEL = 1\r\nVERSION_TWEAK = 0\r\nEXTRAVERSION =\r\n",
+  "build_utc": "2026-12-28T06:46:54.951677+00:00",
   "initial": "xiao-initial.hex",
   "dfu": "xiao-update.bin",
-  "dfu_sha256": "16877BFE1062235AF5AFAB52571342D26F1382933EF2B64A6A5AECD33B1C79D7",
-  "initial_sha256": "70939D544867A1AD02B2A1B8442BF2D7231A55917B4AEEDD2F85F9FEBFE7A151",
+  "dfu_sha256": "0EC7B58D2CB31580E28B718F0E01D05F8678911E9E68AFE4F3A5A32C8BBBB1D4",
+  "initial_sha256": "2D1207A56D4947DA71638B593FC8CE2CAAB7DBEC9E3ECD72EEE6CCC2C0C8EF1F",
   "sources": [
     {
       "path": "app.overlay",
@@ -18,7 +18,7 @@
     },
     {
       "path": "pm_static.yml",
-      "sha256": "5275494C0161094DBF6CBD7E02438FECF248F335F83FF277B62210190530A873"
+      "sha256": "F196EFBDF0017E15AAD786C57CC1FA9F794EFDE568093E3BC01F1DC2EBA4769E"
     },
     {
       "path": "prj.conf",
@@ -30,7 +30,7 @@
     },
     {
       "path": "VERSION",
-      "sha256": "16546C7F86416F61A555AE5A3E7F9918ADEF60AF5A7515E6916280197B80C2AB"
+      "sha256": "18D4D0E1B70D502D44C698ABAACC358184B7A2EE67EF6A8B61408E5B05A57429"
     },
     {
       "path": "boards/ear_eeg/xiao_eeg/board.cmake",
@@ -54,7 +54,7 @@
     },
     {
       "path": "boards/ear_eeg/xiao_eeg/xiao_eeg_nrf54l15_cpuapp.dts",
-      "sha256": "44E2346FEA59964C79B7CE998386128EAE3B809CA6FE9381E3964D443A6E5180"
+      "sha256": "65A808C3D146483548CC457D41640A88C2141FA4C7BCEA7252A4A24BCB2B14F4"
     },
     {
       "path": "boards/seeed/xiao_nrf54l15/board.cmake",
@@ -118,7 +118,7 @@
     },
     {
       "path": "src/main.c",
-      "sha256": "FE685FC44FDEB6448B77E9C781FC91F4DCD8C016CE75D5DBDBD02FDA9E9B25B7"
+      "sha256": "5068D8B9240D3DB92E0CC5B9D9BB66DD145CC44C8890E606ADE5B88507FDF89B"
     },
     {
       "path": "src/wired.c",
@@ -133,5 +133,5 @@
       "sha256": "531A8212C6E03F6D81481DA0BD4A3AB1DBC2598C0789AF15AFAE572471D4B230"
     }
   ],
-  "validation": "Compiled only; hardware acquisition and DFU not yet verified."
+  "validation": "USB 250 SPS, 8 channels, 1500 internal test samples each in burst and streaming modes. BLE and DFU unverified. New key and slot addresses incompatible with v1.1.0."
 }

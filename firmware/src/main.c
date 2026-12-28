@@ -27,6 +27,9 @@ static const struct device *spi=DEVICE_DT_GET(DT_NODELABEL(spi00));
 /* spi00 supports high speed; manual CS and per-byte delays satisfy tSDECODE. */
 static struct spi_config spi_cfg={.frequency=8000000,.operation=SPI_OP_MODE_MASTER|SPI_WORD_SET(8)|SPI_MODE_CPHA};
 static struct gpio_callback drdy_cb;
+static const bool poll_drdy=!DT_NODE_HAS_PROP(DT_GPIO_CTLR(DT_NODELABEL(drdy_pin),gpios),gpiote_instance);
+static bool drdy_consumed;
+static int callback_status;
 static uint8_t regs[24];
 static atomic_t running, edge_count, link_up, force_stop;
 static uint8_t rate_code=6;
@@ -94,7 +97,7 @@ static int register_io(uint8_t addr,uint8_t *data,uint8_t count,bool write) {
 static int read_regs(void) { int rc=register_io(0,regs,24,false);return rc?rc:((regs[0]&0x1f)==0x1e?0:-ENODEV); }
 static void halt(void) {
     atomic_clear(&running);
-    gpio_pin_interrupt_configure_dt(&drdy,GPIO_INT_DISABLE);
+    if(!poll_drdy) gpio_pin_interrupt_configure_dt(&drdy,GPIO_INT_DISABLE);
     gpio_pin_set_dt(&start,0);
     opcode(0x11); /* SDATAC */
     k_sem_reset(&sample_ready);
@@ -127,9 +130,22 @@ static void edge(const struct device *d,struct gpio_callback *cb,uint32_t pins) 
 static void sampler(void *a,void *b,void *c) {
     ARG_UNUSED(a);ARG_UNUSED(b);ARG_UNUSED(c);
     while(1) {
-        k_sem_take(&sample_ready,K_FOREVER);
+        /* P2.09 has no GPIOTE on nRF54L15. DRDY stays asserted until
+         * the SPI read. Sleep between checks so USB and BLE can run. */
+        k_sem_take(&sample_ready,poll_drdy && atomic_get(&running) ? K_USEC(125) : K_FOREVER);
         k_mutex_lock(&adc_lock,K_FOREVER);
         if(atomic_get(&running)) {
+            if(poll_drdy) {
+                int active=gpio_pin_get_dt(&drdy);
+                if(active<=0 || drdy_consumed) {
+                    if(active==0) drdy_consumed=false;
+                    if(active<0) atomic_set(&force_stop,1);
+                    k_mutex_unlock(&adc_lock);
+                    continue;
+                }
+                drdy_consumed=true;
+                atomic_inc(&edge_count);
+            }
             struct sample s;
             uint32_t before=atomic_get(&edge_count);
             if(before==sampled_edge){k_mutex_unlock(&adc_lock);continue;}
@@ -138,6 +154,7 @@ static void sampler(void *a,void *b,void *c) {
             gpio_pin_set_dt(&cs,1);
             int err=transfer(NULL,s.bytes+4,27);
             gpio_pin_set_dt(&cs,0);
+            if(poll_drdy && gpio_pin_get_dt(&drdy)==0) drdy_consumed=false;
             if(!err && before==(uint32_t)atomic_get(&edge_count) && (s.bytes[4]&0xf0)==0xc0) {
                 /* Dropped records remain visible as sequence gaps. Never replay stale samples. */
                 if(burst_target) {burst[burst_count++]=s;if(burst_count>=burst_target) halt();}
@@ -207,7 +224,7 @@ static bool handle(struct command *cmd,struct bt_conn *conn) {
         else {if(hardware_ready) halt();atomic_clear(&owner);burst_target=burst_count=burst_sent=0;k_msgq_purge(&samples);dfu_until=k_uptime_get()+300000;}
     }
     else if(op==7) dfu_until=0;
-    else if(op==8) { const char *v="1.1.0 TI USB BLE DFU";length=5+strlen(v);memcpy(reply+5,v,strlen(v)); }
+    else if(op==8) { const char *v="1.1.1 TI USB BLE DFU";length=5+strlen(v);memcpy(reply+5,v,strlen(v)); }
     else if(op==9) { /* USB keepalive, valid even without an ADC */ }
     else if(dfu_until>k_uptime_get() && op!=4) reply[4]=8;
     else if(!hardware_ready) reply[4]=3;
@@ -223,7 +240,7 @@ static bool handle(struct command *cmd,struct bt_conn *conn) {
         err=read_regs();
         if(!err && (regs[0]&0x1f)!=0x1e) reply[4]=6;
         /* High rates are acquired into RAM before transfer, avoiding link backpressure. */
-        else if(!err && ((regs[1]&7)>6 ||
+        else if(!err && ((regs[1]&7)>6 || (poll_drdy && (regs[1]&7)<4) ||
             (cmd->len==7 && (!sys_get_le32(p+3)||sys_get_le32(p+3)>BURST_MAX)) ||
             ((regs[1]&7)<4 && cmd->len!=7) ||
             ((regs[23]&8) && (cmd->len!=7||sys_get_le32(p+3)!=1)))) reply[4]=4;
@@ -232,7 +249,14 @@ static bool handle(struct command *cmd,struct bt_conn *conn) {
             k_msgq_purge(&samples); k_sem_reset(&sample_ready); atomic_clear(&edge_count);
             burst_target=cmd->len==7?sys_get_le32(p+3):0;burst_count=burst_sent=sampled_edge=0;
             rate_code=regs[1]&7;atomic_set(&owner,cmd->usb?2:1); err=opcode(0x10);
-            if(!err) { atomic_set(&running,1); gpio_pin_interrupt_configure_dt(&drdy,GPIO_INT_EDGE_TO_ACTIVE); gpio_pin_set_dt(&start,1); }
+            if(!err && !poll_drdy) err=callback_status ? callback_status :
+                gpio_pin_interrupt_configure_dt(&drdy,GPIO_INT_EDGE_TO_ACTIVE);
+            if(!err) {
+                drdy_consumed=false;
+                atomic_set(&running,1);
+                err=gpio_pin_set_dt(&start,1);
+                if(!err && poll_drdy) k_sem_give(&sample_ready);
+            }
         }
         break;
     case 4: halt();burst_target=burst_count=burst_sent=0;atomic_clear(&owner);k_msgq_purge(&samples);break;
@@ -276,7 +300,10 @@ int main(void) {
         hardware_ready &= !gpio_pin_configure_dt(&reset,GPIO_OUTPUT_INACTIVE);
         hardware_ready &= !gpio_pin_configure_dt(&clksel,GPIO_OUTPUT_ACTIVE);
         hardware_ready &= !gpio_pin_configure_dt(&drdy,GPIO_INPUT);
-        gpio_init_callback(&drdy_cb,edge,BIT(drdy.pin)); gpio_add_callback(drdy.port,&drdy_cb);
+        if(!poll_drdy) {
+            gpio_init_callback(&drdy_cb,edge,BIT(drdy.pin));
+            callback_status=gpio_add_callback(drdy.port,&drdy_cb);
+        }
         k_msleep(200);
         if(hardware_ready) initialize_adc(); /* A missing EVM can be powered/reset later. */
     }
