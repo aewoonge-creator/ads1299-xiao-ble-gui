@@ -2,7 +2,7 @@ param(
     [string]$Sdk = 'C:\ncs\v2.9.3',
     [string]$Toolchain = 'C:\ncs\toolchains\b620d30767',
     [string]$SigningKey = '',
-    [string]$OutputDirectory = (Join-Path $PSScriptRoot 'docs\firmware')
+    [string]$OutputDirectory = (Join-Path $PSScriptRoot 'build-candidate')
 )
 $ErrorActionPreference = 'Stop'
 $repository = $PSScriptRoot
@@ -41,12 +41,19 @@ if (!$SigningKey) {
     $keyDir = Join-Path $repository '.local-keys'
     New-Item -ItemType Directory -Force -Path $keyDir | Out-Null
     $SigningKey = Join-Path $keyDir 'xiao-development.pem'
-    if (!(Test-Path -LiteralPath $SigningKey)) {
-        & $python (Join-Path $Sdk 'bootloader\mcuboot\scripts\imgtool.py') keygen -k $SigningKey -t ecdsa-p256
-        if ($LASTEXITCODE -ne 0) { throw 'Signing key generation failed.' }
-    }
+}
+if (!(Test-Path -LiteralPath $SigningKey -PathType Leaf)) {
+    throw 'Existing v1.1.0 signing key required; refusing to generate or replace a key.'
 }
 $SigningKey = (Resolve-Path -LiteralPath $SigningKey).Path
+# Verify continuity against the existing published 1.1.0 image before building.
+$referenceImage = Join-Path $repository 'docs\firmware\xiao-update.bin'
+$referenceHash = '16877BFE1062235AF5AFAB52571342D26F1382933EF2B64A6A5AECD33B1C79D7'
+if ((Get-FileHash -LiteralPath $referenceImage).Hash -ne $referenceHash) { throw 'Unexpected v1.1.0 reference image; stop and review.' }
+& $python (Join-Path $Sdk 'bootloader\mcuboot\scripts\imgtool.py') verify -k $SigningKey $referenceImage
+if ($LASTEXITCODE -ne 0) { throw 'Signing key does not verify the existing v1.1.0 image. Stop.' }
+$releasePath = [IO.Path]::GetFullPath((Join-Path $repository 'docs\firmware'))
+if ([IO.Path]::GetFullPath($OutputDirectory).TrimEnd('\') -eq $releasePath.TrimEnd('\')) { throw 'Candidate must not overwrite the published release.' }
 $build = Join-Path $stage 'build'
 $boardRoot = (Join-Path $stage 'app').Replace('\','/')
 # Stage the key to avoid SDK command-line handling of spaces/non-ASCII paths.
@@ -70,7 +77,7 @@ $bootConfig = Get-Content -LiteralPath (Join-Path $build 'mcuboot\zephyr\.config
 foreach ($symbol in @('CONFIG_MCUMGR', 'CONFIG_MCUMGR_TRANSPORT_BT', 'CONFIG_MCUMGR_GRP_IMG', 'CONFIG_MCUMGR_SMP_COMMAND_STATUS_HOOKS', 'CONFIG_UART_INTERRUPT_DRIVEN')) {
     if ($appConfig -notmatch "(?m)^$symbol=y`r?$") { throw "Required application feature missing: $symbol" }
 }
-foreach ($symbol in @('CONFIG_BOOT_SIGNATURE_TYPE_ECDSA_P256', 'CONFIG_BOOT_VALIDATE_SLOT0', 'CONFIG_BOOT_SWAP_USING_MOVE')) {
+foreach ($symbol in @('CONFIG_BOOT_SIGNATURE_TYPE_ECDSA_P256', 'CONFIG_BOOT_VALIDATE_SLOT0', 'CONFIG_BOOT_SWAP_USING_MOVE', 'CONFIG_FPROTECT')) {
     if ($bootConfig -notmatch "(?m)^$symbol=y`r?$") { throw "Required bootloader feature missing: $symbol" }
 }
 & $python (Join-Path $Sdk 'bootloader\mcuboot\scripts\imgtool.py') verify -k $SigningKey (Join-Path $build 'app\zephyr\zephyr.signed.bin')
