@@ -15,9 +15,14 @@ const server=http.createServer((req,res)=>{let file=path.join(root,decodeURIComp
  await page.fill('#count','128');await page.click('#acquire');await page.evaluate(()=>emitSamples(64));
  await page.waitForSelector('.scope-tools output.live');
  assert.equal(await page.evaluate(()=>commands.filter(c=>c[2]===3).at(-1).length),3);
+ assert.equal(await page.isChecked('#hpf'),false);
+ await page.check('#hpf');await page.fill('#hpf-cutoff','1.5');await page.selectOption('#hpf-order','4');
  await page.check('#lpf');await page.fill('#cutoff','30');await page.selectOption('#lpf-order','6');
  await page.selectOption('#notch','60');await page.selectOption('#notch-order','4');
  await page.waitForFunction(()=>document.querySelector('.plot-footnote').textContent.includes('64 shown'));
+ await page.fill('#hpf-cutoff','30');
+ await page.waitForFunction(()=>document.querySelector('.plot-footnote').textContent.includes('lower than LPF'));
+ await page.fill('#hpf-cutoff','0.5');
  await page.fill('#cutoff','125');
  await page.waitForFunction(()=>document.querySelector('.plot-footnote').textContent.includes('124.9'));
  await page.fill('#cutoff','40');await page.evaluate(()=>emitSamples(66));await page.waitForFunction(()=>document.querySelector('#status').textContent.includes('Stopped'));assert.match(await page.locator('#status').textContent(),/128 samples/);

@@ -10,3 +10,6 @@
 .scope-tools output{font-weight:bold;letter-spacing:.06em;color:#444;margin-right:auto}
 .scope-tools output.live{color:#005436}
 .scope-tools input:invalid:not(:disabled){outline:2px solid #ae1515}
+
+.scope-group{display:flex;align-items:center;gap:9px;border-left:1px solid #999;padding-left:10px}
+.scope-group label:first-child{font-weight:bold}

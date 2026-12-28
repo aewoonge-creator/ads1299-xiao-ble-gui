@@ -93,18 +93,30 @@ plots[0].canvas.closest('.plot-panel').prepend(scopeBar);
 const liveLabel=el('output',{text:'IDLE'},scopeBar);
 const seconds=labeledSelect('Live window',[2,5,10,20].map(n=>[n,n+' s']),scopeBar,'scope-window');
 seconds.value='5';
-const low=el('input',{type:'checkbox',id:'lpf'},el('label',{text:'LPF'},scopeBar));
-const cutoff=input('cutoff','Cutoff (Hz)',40,0.1,124.9,scopeBar,'0.1');
-cutoff.required=true;
 const orders=ns=>ns.map(n=>[n,n]);
-const lowOrder=labeledSelect('LPF order',orders([1,2,3,4,5,6,7,8]),scopeBar,'lpf-order');
-lowOrder.value='4';
-const notch=labeledSelect('Notch',[[0,'Off'],[50,'50 Hz'],[60,'60 Hz']],scopeBar,'notch');
-const notchOrder=labeledSelect('Notch order',orders([2,4,6,8]),scopeBar,'notch-order');
+function scopeGroup(){return el('div',{class:'scope-group'},scopeBar);}
+function passControls(name,id,hz,n,cutoffId){
+ const group=scopeGroup();
+ const toggle=el('input',{type:'checkbox',id},el('label',{text:name},group));
+ const freq=input(cutoffId,'Hz',hz,0.1,124.9,group,'0.1');
+ freq.required=true;
+ freq.setAttribute('aria-label',name+' cutoff (Hz)');
+ const order=labeledSelect('Order',orders([1,2,3,4,5,6,7,8]),group,id+'-order');
+ order.setAttribute('aria-label',name+' order');
+ order.value=n;
+ return [toggle,freq,order];
+}
+const [high,highCutoff,highOrder]=passControls('HPF','hpf',0.5,2,'hpf-cutoff');
+const [low,cutoff,lowOrder]=passControls('LPF','lpf',40,4,'cutoff');
+const notchGroup=scopeGroup();
+const notch=labeledSelect('Notch',[[0,'Off'],[50,'50 Hz'],[60,'60 Hz']],notchGroup,'notch');
+const notchOrder=labeledSelect('Order',orders([2,4,6,8]),notchGroup,'notch-order');
+notchOrder.setAttribute('aria-label','Notch order');
 function updateScope(){
+ highCutoff.disabled=highOrder.disabled=!high.checked;
  cutoff.disabled=lowOrder.disabled=!low.checked;
  notchOrder.disabled=!Number(notch.value);
- cutoff.max=(capture?.fs || A.RATES[regs[1]&7])/2-0.1;
+ highCutoff.max=cutoff.max=(capture?.fs || A.RATES[regs[1]&7])/2-0.1;
  plots[0].view=null;
  dirty=true;
 }
@@ -113,9 +125,10 @@ updateScope();
 let cacheKey,filtered;
 function scopeSeries(p,channels){
  const fs=capture.fs,ref=$('#input-ref').checked;
- cutoff.max=fs/2-0.1;
+ highCutoff.max=cutoff.max=fs/2-0.1;
  if(low.checked && !cutoff.checkValidity())throw Error('Set LPF cutoff from 0.1 to '+cutoff.max+' Hz for '+fs+' SPS.');
- const settings=[fs,low.checked?number('#cutoff'):0,+lowOrder.value,+notch.value,+notchOrder.value];
+ if(high.checked && !highCutoff.checkValidity())throw Error('Set HPF cutoff from 0.1 to '+highCutoff.max+' Hz for '+fs+' SPS.');
+ const settings=[fs,low.checked?number('#cutoff'):0,+lowOrder.value,+notch.value,+notchOrder.value,high.checked?number('#hpf-cutoff'):0,+highOrder.value];
  const key=[running,seconds.value,...settings].join('/');
  if(key!==cacheKey || filtered.source!==capture){
   filtered={source:capture, bank:colors.map(()=>scopeFilter(...settings)), values:new WeakMap()};
