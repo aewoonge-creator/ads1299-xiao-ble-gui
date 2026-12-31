@@ -1,5 +1,7 @@
 # ADS1299 XIAO USB / BLE GUI — v1.1.1
 
+**[Windows VS Code 업로드 ZIP 다운로드](bin/XIAO-nRF54L15-v1.1.1-VSCode.zip)** · [설치 및 백업 안내](VSCODE.md) · 서명된 HEX 포함
+
 USB 250 SPS에서 8채널 내부 테스트 신호 수신을 확인했습니다. Scope의 LPF와 50/60 Hz 노치 필터는 화면에만 적용됩니다. P2.09 폴링은 250, 500, 1000 SPS로 제한됩니다. BLE와 DFU는 미검증입니다. v1.1.0과 키 및 슬롯 주소가 달라 기존 보드에 새 BIN을 직접 적용할 수 없습니다.
 
 

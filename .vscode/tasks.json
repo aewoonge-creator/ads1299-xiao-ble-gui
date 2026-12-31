@@ -1,0 +1,101 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "XIAO: Create venv",
+      "type": "process",
+      "command": "python",
+      "args": [
+        "-m",
+        "venv",
+        "build/upload-env"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "hide": true
+    },
+    {
+      "label": "XIAO: Install tools",
+      "type": "process",
+      "command": "${workspaceFolder}/build/upload-env/Scripts/python.exe",
+      "args": [
+        "-m",
+        "pip",
+        "install",
+        "pyocd==0.47.0",
+        "intelhex==2.3.0"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "dependsOn": "XIAO: Create venv",
+      "hide": true
+    },
+    {
+      "label": "XIAO: 1. Setup and check HEX",
+      "type": "process",
+      "command": "${workspaceFolder}/build/upload-env/Scripts/python.exe",
+      "args": [
+        "-u",
+        "tools/xiao_upload.py",
+        "check"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      },
+      "dependsOn": "XIAO: Install tools"
+    },
+    {
+      "label": "XIAO: 2. Backup and compare",
+      "type": "process",
+      "command": "${workspaceFolder}/build/upload-env/Scripts/python.exe",
+      "args": [
+        "-u",
+        "tools/xiao_upload.py",
+        "backup"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    },
+    {
+      "label": "XIAO: 3. Flash v1.1.1",
+      "type": "process",
+      "command": "${workspaceFolder}/build/upload-env/Scripts/python.exe",
+      "args": [
+        "-u",
+        "tools/xiao_upload.py",
+        "flash"
+      ],
+      "options": {
+        "cwd": "${workspaceFolder}"
+      },
+      "problemMatcher": [],
+      "presentation": {
+        "reveal": "always",
+        "panel": "dedicated"
+      }
+    }
+  ]
+}
